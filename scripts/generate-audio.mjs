@@ -1,0 +1,201 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const AUDIO_DIR = path.join(ROOT, 'public', 'audio');
+const MANIFEST_PATH = path.join(ROOT, 'src', 'data', 'audioManifest.ts');
+
+const VOICE = 'es-ES-ElviraNeural';
+const FORMAT = OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3;
+const CONCURRENCY = 5;
+
+const UNITS = [
+  'cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco',
+  'seis', 'siete', 'ocho', 'nueve',
+];
+const TEENS = [
+  'diez', 'once', 'doce', 'trece', 'catorce', 'quince',
+  'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve',
+];
+const TWENTIES = [
+  'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco',
+  'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve',
+];
+const TENS = {
+  30: 'treinta',
+  40: 'cuarenta',
+  50: 'cincuenta',
+  60: 'sesenta',
+  70: 'setenta',
+  80: 'ochenta',
+  90: 'noventa',
+};
+
+function numberToSpanish(num) {
+  if (num < 10) return UNITS[num];
+  if (num < 20) return TEENS[num - 10];
+  if (num < 30) return TWENTIES[num - 20];
+  if (num === 100) return 'cien';
+  const ten = Math.floor(num / 10) * 10;
+  const rem = num % 10;
+  return rem === 0 ? TENS[ten] : `${TENS[ten]} y ${UNITS[rem]}`;
+}
+
+function normalizeKey(text) {
+  return text.trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function slugify(text) {
+  return normalizeKey(text)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ñ/g, 'ny')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 64);
+}
+
+function collectEntries() {
+  const texts = new Set();
+
+  for (let i = 0; i <= 100; i++) {
+    texts.add(normalizeKey(numberToSpanish(i)));
+  }
+
+  const phrases = [
+    'toca el',
+    '¿cuántos hay?',
+    '¿dónde hay más?',
+    '¿dónde hay menos?',
+    '¿son iguales o uno tiene más?',
+    '¿cuál es mayor?',
+    '¿cuál es menor?',
+    '¿qué número falta?',
+    '¿qué número va antes?',
+    '¿qué número va después?',
+    'ordena los números de menor a mayor',
+    '¿cuántos faltan para diez?',
+    '¿qué número es?',
+    'construye el número',
+    'más',
+    'menos',
+    'son',
+    'son iguales',
+    'y',
+    'igual a',
+    '¡muy bien!',
+    '¡genial!',
+    '¡bravo!',
+    'prueba otra vez',
+    'hola, vamos a jugar con los números: uno, dos, tres',
+  ];
+
+  for (const p of phrases) {
+    texts.add(normalizeKey(p));
+  }
+
+  return Array.from(texts).sort();
+}
+
+function uniqueFilename(key, usedFiles) {
+  const base = slugify(key) || 'clip';
+  let name = `${base}.mp3`;
+  let counter = 2;
+  while (usedFiles.has(name)) {
+    name = `${base}-${counter}.mp3`;
+    counter++;
+  }
+  usedFiles.add(name);
+  return name;
+}
+
+async function synthesizeToBuffer(tts, text) {
+  const { audioStream } = tts.toStream(text, { rate: '-4%' });
+  const chunks = [];
+  for await (const chunk of audioStream) {
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function main() {
+  fs.mkdirSync(AUDIO_DIR, { recursive: true });
+  const entries = collectEntries();
+  console.log(`Found ${entries.length} unique number clips/phrases to synthesize with ${VOICE}.`);
+
+  const usedFiles = new Set();
+  const tasks = entries.map((key) => ({
+    key,
+    file: uniqueFilename(key, usedFiles),
+  }));
+
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(VOICE, FORMAT);
+
+  let done = 0;
+  let skipped = 0;
+  let failed = 0;
+  const manifest = {};
+
+  const runWorker = async (queue) => {
+    while (queue.length > 0) {
+      const task = queue.shift();
+      const outPath = path.join(AUDIO_DIR, task.file);
+
+      if (fs.existsSync(outPath) && fs.statSync(outPath).size > 512) {
+        manifest[task.key] = `/audio/${task.file}`;
+        skipped++;
+        done++;
+        continue;
+      }
+
+      let ok = false;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          const buf = await synthesizeToBuffer(tts, task.key);
+          if (buf.length > 256) {
+            fs.writeFileSync(outPath, buf);
+            manifest[task.key] = `/audio/${task.file}`;
+            ok = true;
+            break;
+          }
+        } catch (err) {
+          if (attempt === 2) {
+            console.error(`Failed "${task.key}": ${err?.message || err}`);
+          } else {
+            await new Promise((r) => setTimeout(r, 400));
+          }
+        }
+      }
+      if (!ok) failed++;
+      done++;
+      if (done % 25 === 0 || done === tasks.length) {
+        console.log(`Progress: ${done}/${tasks.length} (skipped: ${skipped}, failed: ${failed})`);
+      }
+    }
+  };
+
+  const queue = [...tasks];
+  await Promise.all(Array.from({ length: CONCURRENCY }, () => runWorker(queue)));
+  tts.close();
+
+  const sortedKeys = Object.keys(manifest).sort();
+  const lines = [
+    '// Auto-generated by scripts/generate-audio.mjs',
+    `// Voice: ${VOICE}`,
+    'export const AUDIO_MANIFEST: Record<string, string> = {',
+    ...sortedKeys.map((k) => `  ${JSON.stringify(k)}: ${JSON.stringify(manifest[k])},`),
+    '};',
+    '',
+  ];
+  fs.writeFileSync(MANIFEST_PATH, lines.join('\n'), 'utf8');
+  console.log(`Done! Manifest written to ${MANIFEST_PATH} with ${sortedKeys.length} entries. Failed: ${failed}`);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,0 +1,12 @@
+{
+  "name": "PequeNúmeros — Aprendemos los números",
+  "short_name": "PequeNúmeros",
+  "description": "App interactiva para aprender los números, contar y calcular en español",
+  "lang": "es",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#E4F6FF",
+  "theme_color": "#BEE9FF",
+  "icons": []
+}

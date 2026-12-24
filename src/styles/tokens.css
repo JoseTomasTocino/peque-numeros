@@ -1,0 +1,99 @@
+:root {
+  /* Poster sky & meadow backdrop */
+  --sky-top: #bee9ff;
+  --sky-mid: #e4f6ff;
+  --sky-bottom: #f4fbff;
+  --grass-top: #8ad24b;
+  --grass-dark: #6bb732;
+  --grass-blade: #529c21;
+
+  /* Storybook inks (deep navy, never pure black) */
+  --ink: #0d2047;
+  --ink-muted: #38507a;
+  --ink-soft: #5c7399;
+  --outline: #141e30;
+
+  /* Header cloud & pill */
+  --cloud-yellow: #fff3b0;
+  --cloud-border: #ffe270;
+  --pill-lavender: #e7d4ff;
+  --pill-lavender-border: #c6a0f7;
+  --white: #ffffff;
+
+  /* Poster column themes */
+  --col-blue-border: #70c6ff;
+  --col-blue-bg: #d6f0ff;
+  --col-blue-deep: #2b8be6;
+  --col-pink-border: #ffa1c6;
+  --col-pink-bg: #ffe0ec;
+  --col-pink-deep: #e25891;
+  --col-mint-border: #8de08b;
+  --col-mint-bg: #dcf8d6;
+  --col-mint-deep: #2da44e;
+  --col-purple-border: #c6a0f7;
+  --col-purple-bg: #efe4ff;
+  --col-purple-deep: #7a48c7;
+  --col-amber-border: #ffcf5c;
+  --col-amber-bg: #fff2c2;
+  --col-amber-deep: #d98200;
+  --col-teal-border: #55d4c2;
+  --col-teal-bg: #d5faf3;
+  --col-teal-deep: #158f7e;
+  --col-coral-border: #ff9f7a;
+  --col-coral-bg: #ffe6dc;
+  --col-coral-deep: #d95a2b;
+  --col-indigo-border: #8cb6ff;
+  --col-indigo-bg: #e2eeff;
+  --col-indigo-deep: #3668cc;
+
+  /* Exact vowel color coding from the uploaded poster */
+  --vowel-a: #fff0a3;
+  --vowel-a-border: #f5d24e;
+  --vowel-e: #d6f7a4;
+  --vowel-e-border: #9bd651;
+  --vowel-i: #e3ceff;
+  --vowel-i-border: #b78df0;
+  --vowel-o: #ffd3e4;
+  --vowel-o-border: #f290b6;
+  --vowel-u: #c3ebff;
+  --vowel-u-border: #6cc2f2;
+
+  /* Feedback accents */
+  --sparkle: #ffb800;
+  --success: #2fbf71;
+  --success-dark: #1d9655;
+  --nudge: #ff9248;
+  --nudge-dark: #d96d22;
+  --danger: #e45858;
+
+  /* Typography */
+  --font-display: 'Fredoka', 'Nunito', ui-rounded, system-ui, sans-serif;
+  --font-body: 'Nunito', 'Fredoka', ui-rounded, system-ui, sans-serif;
+
+  /* Fluid type scale (max <= 2.5x min per WCAG 1.4.4) */
+  --text-sm: clamp(0.875rem, 0.82rem + 0.25vw, 1rem);
+  --text-base: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  --text-lg: clamp(1.15rem, 1rem + 0.6vw, 1.45rem);
+  --text-xl: clamp(1.4rem, 1.1rem + 1.1vw, 2rem);
+  --text-2xl: clamp(1.75rem, 1.25rem + 1.8vw, 2.75rem);
+  --text-syl: clamp(2rem, 1.4rem + 2.2vw, 3.2rem);
+
+  /* Radii & tactile poster shadows */
+  --radius-sm: 14px;
+  --radius-md: 22px;
+  --radius-lg: 28px;
+  --radius-pill: 999px;
+  --shadow-card: 0 5px 0 rgba(13, 32, 71, 0.1), 0 10px 24px rgba(13, 32, 71, 0.08);
+  --shadow-btn: 0 5px 0 rgba(13, 32, 71, 0.16);
+  --shadow-btn-press: 0 1px 0 rgba(13, 32, 71, 0.16);
+  --shadow-cloud: 0 0 0 6px rgba(255, 255, 255, 0.95), 0 10px 26px rgba(43, 139, 230, 0.18);
+
+  /* Touch targets */
+  --target-size: 40px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 48px;
+  }
+}
