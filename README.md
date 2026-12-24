@@ -16,7 +16,7 @@ Funciona igual de bien en **móvil, iPad y escritorio**, con ilustraciones WebP 
    - **Escucha y toca**: dictado auditivo para reconocer la cifra entre 4 opciones grandes.
    - **Trazar 0–9**: pizarra táctil de alta resolución con guía punteada, puntos de inicio numerados, animación **Ver cómo se hace**, barra de progreso y referencia visual con dedos.
 2. **A contar**
-   - **Contar objetos**: aparecen objetos ilustrados (`1–10` o `1–20` opcional) y el niño elige el número directamente en una cuadrícula `3×3` con las opciones de `X − 4` a `X + 4` desordenadas. Tocar cada dibujo es una **ayuda opcional** para ir marcándolos `1, 2, 3…` en voz alta.
+   - **Contar objetos**: aparecen objetos ilustrados (`1–10` o `1–20` opcional) y el niño elige el número directamente en una cuadrícula `3×3` con las opciones de `X − 4` a `X + 4` desordenadas. Tocar cada dibujo es una **ayuda opcional** para resaltarlo visualmente y recordar cuáles ya ha contado (sin mostrar el número ni decirlo en voz alta).
    - **De un vistazo** *(subitización)*: reconocimiento rápido de cantidades con **Dados (`1–6`)**, **Dedos (`1–10`)** o **Mezclado**.
 3. **Más, menos o igual**
    - **Con dibujos**: compara dos grupos de objetos respondiendo *¿dónde hay más?*, *¿dónde hay menos?* o *¡Son iguales!*.

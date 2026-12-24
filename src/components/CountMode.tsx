@@ -9,7 +9,7 @@ import {
   PRAISE_MESSAGES,
   randomInt,
 } from '../data/mathCurriculum';
-import { playCorrect, playGentleTryAgain, speakNumber, speakText } from '../utils/speech';
+import { playCorrect, playGentleTryAgain, playPop, speakNumber, speakText } from '../utils/speech';
 import { AppSettings } from '../utils/storage';
 import { CountObjectArt, DieFace, FingerHands } from './MathVisuals';
 
@@ -99,10 +99,10 @@ export const CountMode: React.FC<CountModeProps> = ({ settings, onReward }) => {
 
   const handleToggleMarkObject = (idx: number) => {
     if (solved) return;
-    if (markedOrder.includes(idx)) return; // keep sequential order clear for kids
-    const nextOrder = [...markedOrder, idx];
-    setMarkedOrder(nextOrder);
-    speakNumber(nextOrder.length, speechOpts);
+    playPop(settings.muted);
+    setMarkedOrder((prev) =>
+      prev.includes(idx) ? prev.filter((item) => item !== idx) : [...prev, idx],
+    );
   };
 
   const handlePickObjects = (num: number) => {
@@ -202,18 +202,17 @@ export const CountMode: React.FC<CountModeProps> = ({ settings, onReward }) => {
 
           <div className="count-stage cols-5" aria-label={`${countTarget} ${countItem.plural}`}>
             {Array.from({ length: countTarget }, (_, idx) => {
-              const markPos = markedOrder.indexOf(idx);
-              const isMarked = markPos !== -1;
+              const isMarked = markedOrder.includes(idx);
               return (
                 <button
                   key={idx}
                   type="button"
                   className={`count-object-btn ${isMarked ? 'counted' : ''}`}
+                  aria-pressed={isMarked}
                   onClick={() => handleToggleMarkObject(idx)}
-                  aria-label={isMarked ? `Contado: ${markPos + 1}` : `Marcar ${countItem.singular}`}
+                  aria-label={isMarked ? `${countItem.singular} marcado` : `Marcar ${countItem.singular}`}
                 >
                   <CountObjectArt item={countItem} size="100%" />
-                  {isMarked && <span className="count-badge">{markPos + 1}</span>}
                 </button>
               );
             })}
