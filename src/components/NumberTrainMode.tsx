@@ -240,7 +240,7 @@ export const NumberTrainMode: React.FC<NumberTrainModeProps> = ({ settings, onRe
                 <React.Fragment key={idx}>
                   <span className="train-wagon-link" aria-hidden="true" />
                   <div className={`train-wagon ${isBlank ? 'current' : 'filled'}`}>
-                    {isBlank ? '?' : num}
+                    {isBlank ? '' : num}
                   </div>
                 </React.Fragment>
               );
@@ -313,7 +313,7 @@ export const NumberTrainMode: React.FC<NumberTrainModeProps> = ({ settings, onRe
             </div>
             <span className="train-wagon-link" aria-hidden="true" />
             <div className={`train-wagon ${neighborStep === 'before' && !solved ? 'current' : 'filled'}`}>
-              {neighborStep === 'before' && !solved ? '?' : centerNum - 1}
+              {neighborStep === 'before' && !solved ? '' : centerNum - 1}
             </div>
             <span className="train-wagon-link" aria-hidden="true" />
             <div className="train-wagon filled" style={{ background: '#fff3b0', borderColor: '#f0b400' }}>
@@ -321,7 +321,7 @@ export const NumberTrainMode: React.FC<NumberTrainModeProps> = ({ settings, onRe
             </div>
             <span className="train-wagon-link" aria-hidden="true" />
             <div className={`train-wagon ${neighborStep === 'after' && !solved ? 'current' : solved ? 'filled' : ''}`}>
-              {solved ? centerNum + 1 : '?'}
+              {solved ? centerNum + 1 : ''}
             </div>
           </div>
 
@@ -383,7 +383,7 @@ export const NumberTrainMode: React.FC<NumberTrainModeProps> = ({ settings, onRe
                 <React.Fragment key={idx}>
                   <span className="train-wagon-link" aria-hidden="true" />
                   <div className={`train-wagon ${filledVal !== undefined ? 'filled' : isCurrent ? 'current' : ''}`}>
-                    {filledVal !== undefined ? filledVal : '?'}
+                    {filledVal !== undefined ? filledVal : ''}
                   </div>
                 </React.Fragment>
               );

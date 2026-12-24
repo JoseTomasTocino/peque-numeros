@@ -112,17 +112,6 @@ export const AddSubtractMode: React.FC<AddSubtractModeProps> = ({ settings, onRe
       setSolved(true);
       setWrongVal(null);
       playCorrect(settings.muted);
-      speakSequence(
-        [
-          numberToSpanish(a),
-          op === '+' ? 'más' : 'menos',
-          numberToSpanish(b),
-          'son',
-          numberToSpanish(answer),
-        ],
-        150,
-        speechOpts,
-      );
       onReward({
         number: answer,
         milestone: op === '+' ? 'first-sum' : 'first-sub',
