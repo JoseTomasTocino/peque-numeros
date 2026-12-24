@@ -90,7 +90,7 @@ export const AddSubtractMode: React.FC<AddSubtractModeProps> = ({ settings, onRe
   const speakProblem = () => {
     speakSequence(
       [numberToSpanish(a), op === '+' ? 'más' : 'menos', numberToSpanish(b)],
-      160,
+      30,
       speechOpts,
     );
   };

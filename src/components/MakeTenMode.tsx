@@ -4,12 +4,11 @@ import {
   buildNumberChoices,
   COUNT_OBJECTS,
   CountObject,
-  numberToSpanish,
   pickRandom,
   PRAISE_MESSAGES,
   randomInt,
 } from '../data/mathCurriculum';
-import { playCorrect, playGentleTryAgain, playPop, speakSequence, speakText } from '../utils/speech';
+import { playCorrect, playGentleTryAgain, playPop, speakText } from '../utils/speech';
 import { AppSettings } from '../utils/storage';
 import { TenFrame } from './MathVisuals';
 
@@ -70,11 +69,6 @@ export const MakeTenMode: React.FC<MakeTenModeProps> = ({ settings, onReward }) 
       setSolved(true);
       setWrongVal(null);
       playCorrect(settings.muted);
-      speakSequence(
-        [numberToSpanish(filled), 'más', numberToSpanish(missing), 'son', 'diez'],
-        150,
-        speechOpts,
-      );
       onReward({
         number: 10,
         milestone: 'make-ten',

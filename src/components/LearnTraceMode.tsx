@@ -7,7 +7,7 @@ import {
   PRAISE_MESSAGES,
   randomInt,
 } from '../data/mathCurriculum';
-import { playCorrect, playGentleTryAgain, playPop, speakNumber, speakSequence } from '../utils/speech';
+import { playCorrect, playGentleTryAgain, playPop, speakNumber } from '../utils/speech';
 import { AppSettings } from '../utils/storage';
 import { DigitCanvas } from './DigitCanvas';
 import { FingerHands } from './MathVisuals';
@@ -82,7 +82,7 @@ export const LearnTraceMode: React.FC<LearnTraceModeProps> = ({
   useEffect(() => {
     if (tab === 'listen') {
       const next = newListenRound();
-      speakSequence(['toca el', numberToSpanish(next)], 180, speechOpts);
+      speakNumber(next, speechOpts);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, settings.maxNumber]);
@@ -244,7 +244,7 @@ export const LearnTraceMode: React.FC<LearnTraceModeProps> = ({
           <button
             type="button"
             className="big-btn blue"
-            onClick={() => speakSequence(['toca el', numberToSpanish(target)], 180, speechOpts)}
+            onClick={() => speakNumber(target, speechOpts)}
           >
             <Volume2 size={22} aria-hidden="true" />
             <span>Escuchar otra vez</span>
@@ -264,7 +264,7 @@ export const LearnTraceMode: React.FC<LearnTraceModeProps> = ({
                   className="big-btn green next-cta-btn"
                   onClick={() => {
                     const next = newListenRound(target);
-                    speakSequence(['toca el', numberToSpanish(next)], 180, speechOpts);
+                    speakNumber(next, speechOpts);
                   }}
                 >
                   <span>Siguiente número</span>

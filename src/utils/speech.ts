@@ -20,6 +20,9 @@ let audioCtx: AudioContext | null = null;
 let sharedAudio: HTMLAudioElement | null = null;
 let audioPlayToken = 0;
 let activeUtterance: SpeechSynthesisUtterance | null = null;
+const trimmedBufferCache = new Map<string, AudioBuffer>();
+let activeBufferSources: AudioBufferSourceNode[] = [];
+let activeSequenceCancel: (() => void) | null = null;
 
 function getAudioElement(): HTMLAudioElement | null {
   if (typeof window === 'undefined' || typeof Audio === 'undefined') return null;
@@ -120,6 +123,20 @@ function resolveAssetUrl(path: string): string {
 
 function stopSharedAudio(): void {
   audioPlayToken++;
+  if (activeSequenceCancel) {
+    const cancel = activeSequenceCancel;
+    activeSequenceCancel = null;
+    cancel();
+  }
+  for (const src of activeBufferSources) {
+    try {
+      src.stop();
+      src.disconnect();
+    } catch {
+      // ignore
+    }
+  }
+  activeBufferSources = [];
   if (sharedAudio) {
     try {
       sharedAudio.pause();
@@ -128,6 +145,127 @@ function stopSharedAudio(): void {
       // ignore
     }
   }
+}
+
+function trimSilence(ctx: AudioContext, buffer: AudioBuffer): AudioBuffer {
+  const { numberOfChannels, length, sampleRate } = buffer;
+  const threshold = 0.015;
+  let start = length;
+  let end = 0;
+
+  for (let ch = 0; ch < numberOfChannels; ch++) {
+    const data = buffer.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      if (Math.abs(data[i]) > threshold) {
+        if (i < start) start = i;
+        break;
+      }
+    }
+    for (let i = length - 1; i >= 0; i--) {
+      if (Math.abs(data[i]) > threshold) {
+        if (i > end) end = i;
+        break;
+      }
+    }
+  }
+
+  if (start >= end) return buffer;
+
+  const padLead = Math.round(sampleRate * 0.015);
+  const padTrail = Math.round(sampleRate * 0.02);
+  const trimStart = Math.max(0, start - padLead);
+  const trimEnd = Math.min(length, end + padTrail);
+  const newLength = Math.max(1, trimEnd - trimStart);
+  const trimmed = ctx.createBuffer(numberOfChannels, newLength, sampleRate);
+  const fadeSamples = Math.min(Math.round(sampleRate * 0.004), Math.floor(newLength / 4));
+
+  for (let ch = 0; ch < numberOfChannels; ch++) {
+    const src = buffer.getChannelData(ch);
+    const dst = trimmed.getChannelData(ch);
+    dst.set(src.subarray(trimStart, trimEnd));
+    for (let i = 0; i < fadeSamples; i++) {
+      const gain = i / fadeSamples;
+      dst[i] *= gain;
+      dst[newLength - 1 - i] *= gain;
+    }
+  }
+
+  return trimmed;
+}
+
+async function loadTrimmedBuffer(ctx: AudioContext, clipUrl: string): Promise<AudioBuffer | null> {
+  const cached = trimmedBufferCache.get(clipUrl);
+  if (cached) return cached;
+  try {
+    const res = await fetch(resolveAssetUrl(clipUrl));
+    if (!res.ok) return null;
+    const arrayBuf = await res.arrayBuffer();
+    const decoded = await ctx.decodeAudioData(arrayBuf);
+    const trimmed = trimSilence(ctx, decoded);
+    trimmedBufferCache.set(clipUrl, trimmed);
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
+async function playTrimmedSequence(
+  urls: string[],
+  pauseMs: number,
+  opts: SpeechOptions,
+  token: number,
+): Promise<boolean> {
+  const ctx = getAudioContext();
+  if (!ctx) return false;
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      return false;
+    }
+  }
+
+  const buffers = await Promise.all(urls.map((url) => loadTrimmedBuffer(ctx, url)));
+  if (token !== audioPlayToken) return true;
+  if (buffers.some((b) => !b)) return false;
+
+  const rate = opts.speed === 'slow' ? 0.82 : 1.0;
+  const gapSec = Math.max(0, pauseMs) / 1000;
+  let when = ctx.currentTime + 0.02;
+
+  return new Promise((resolve) => {
+    let finished = false;
+    const sources: AudioBufferSourceNode[] = [];
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (activeSequenceCancel === finish) activeSequenceCancel = null;
+      activeBufferSources = activeBufferSources.filter((s) => !sources.includes(s));
+      resolve(true);
+    };
+
+    activeSequenceCancel = finish;
+
+    buffers.forEach((buf, idx) => {
+      if (!buf) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      src.connect(ctx.destination);
+      src.start(when);
+      sources.push(src);
+      when += buf.duration / rate + (idx < buffers.length - 1 ? gapSec : 0);
+    });
+
+    activeBufferSources = [...activeBufferSources, ...sources];
+    const last = sources[sources.length - 1];
+    if (!last) {
+      finish();
+      return;
+    }
+    last.onended = () => finish();
+  });
 }
 
 function playClipUrl(url: string, opts: SpeechOptions, token: number): Promise<boolean> {
@@ -332,7 +470,7 @@ export async function speakText(text: string, opts: SpeechOptions = {}): Promise
 
 export async function speakSequence(
   items: string[],
-  pauseMs = 240,
+  pauseMs = 35,
   opts: SpeechOptions = {},
 ): Promise<SpeechResult> {
   if (opts.muted) return { ok: false, reason: 'muted' };
@@ -340,6 +478,22 @@ export async function speakSequence(
   stopSharedAudio();
   const token = audioPlayToken;
   const useNatural = (opts.voiceEngine ?? 'natural') === 'natural';
+
+  if (useNatural && items.length > 0) {
+    const urls = items.map((text) => AUDIO_MANIFEST[normalizeAudioKey(text)]);
+    if (urls.every((u): u is string => Boolean(u))) {
+      if (isSpeechSupported() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+      const played = await playTrimmedSequence(urls, pauseMs, opts, token);
+      if (played) return { ok: true };
+      if (token !== audioPlayToken) return { ok: true };
+    }
+  }
 
   let lastResult: SpeechResult = { ok: true };
   for (let i = 0; i < items.length; i++) {
